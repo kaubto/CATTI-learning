@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e40af">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>MTC学习助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .nav-item.active {
+            color: #1e40af;
+        }
+        
+        .nav-item.active svg {
+            stroke: #1e40af;
+        }
+        
+        .gradient-card {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        
+        .gradient-card-2 {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        }
+        
+        .gradient-card-3 {
+            background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+        }
+        
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .option-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .option-btn.selected {
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+        }
+        
+        .option-btn.correct {
+            border-color: #10b981;
+            background-color: #d1fae5;
+        }
+        
+        .option-btn.wrong {
+            border-color: #ef4444;
+            background-color: #fee2e2;
+        }
+        
+        .flip-card {
+            perspective: 1000px;
+        }
+        
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+        }
+        
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .disc-rotating {
+            animation: rotate 3s linear infinite;
+        }
+        
+        .disc-paused {
+            animation-play-state: paused;
+        }
+        
+        @keyframes wave {
+            0%, 100% { height: 8px; }
+            50% { height: 24px; }
+        }
+        
+        .wave-bar {
+            animation: wave 0.6s ease-in-out infinite;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="max-w-md mx-auto bg-white min-h-screen pb-20">
+        <div id="home-page" class="page active">
+            <div class="gradient-card p-6 text-white">
+                <h1 class="text-2xl font-bold mb-1">MTC学习助手</h1>
+                <p class="text-blue-100 text-sm">高效备考，轻松学习</p>
+            </div>
+            
+            <div class="p-4">
+                <div class="bg-white rounded-2xl shadow-md p-5 mb-4">
+                    <h2 class="text-gray-700 font-semibold mb-4">今日学习</h2>
+                    <div class="flex justify-around items-center">
+                        <div class="text-center">
+                            <div class="relative w-20 h-20 mx-auto">
+                                <svg class="progress-ring w-20 h-20">
+                                    <circle class="text-gray-200" stroke="currentColor" stroke-width="6" fill="transparent" r="34" cx="40" cy="40"/>
+                                    <circle id="accuracy-ring" class="progress-ring-circle text-blue-500" stroke="currentColor" stroke-width="6" fill="transparent" r="34" cx="40" cy="40" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span id="accuracy-text" class="text-lg font-bold text-gray-700">0%</span>
+                                </div>
+                            </div>
+                            <p class="text-gray-500 text-xs mt-2">正确率</p>
+                        </div>
+                        <div class="text-center">
+                            <p id="today-count" class="text-3xl font-bold text-gray-800">0</p>
+                            <p class="text-gray-500 text-xs">今日练习</p>
+                        </div>
+                        <div class="text-center">
+                            <p id="streak-count" class="text-3xl font-bold text-gray-800">0</p>
+                            <p class="text-gray-500 text-xs">连续天数</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div onclick="navigateTo('practice')" class="gradient-card rounded-2xl p-5 text-white cursor-pointer shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="flex items-center">
+                            <svg class="w-10 h-10 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                            </svg>
+                            <div>
+                                <h3 class="text-lg font-bold">题目练习</h3>
+                                <p class="text-blue-100 text-sm">实务和综合题智能练习</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div onclick="navigateTo('terms')" class="gradient-card-2 rounded-2xl p-5 text-white cursor-pointer shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="flex items-center">
+                            <svg class="w-10 h-10 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            <div>
+                                <h3 class="text-lg font-bold">术语学习</h3>
+                                <p class="text-green-100 text-sm">背单词模式学习必考术语</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div onclick="navigateTo('playback')" class="gradient-card-3 rounded-2xl p-5 text-white cursor-pointer shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="flex items-center">
+                            <svg class="w-10 h-10 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 0112.728 0"/>
+                            </svg>
+                            <div>
+                                <h3 class="text-lg font-bold">循环播放</h3>
+                                <p class="text-yellow-100 text-sm">磨耳朵，随时随地学习</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="practice-page" class="page">
+            <div class="bg-white border-b sticky top-0 z-10">
+                <div class="p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <button onclick="navigateTo('home')" class="text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <h1 class="text-lg font-bold text-gray-800">题目练习</h1>
+                        <div class="w-6"></div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="btn-practice" onclick="switchCategory('practice')" class="flex-1 py-2 px-4 rounded-full text-sm font-medium bg-blue-600 text-white">实务题</button>
+                        <button id="btn-comprehensive" onclick="switchCategory('comprehensive')" class="flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700">综合题</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="question-container" class="p-4">
+            </div>
+        </div>
+        
+        <div id="terms-page" class="page">
+            <div class="bg-white border-b sticky top-0 z-10">
+                <div class="p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <button onclick="navigateTo('home')" class="text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <h1 class="text-lg font-bold text-gray-800">术语学习</h1>
+                        <div class="w-6"></div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="btn-list" onclick="switchTermMode('list')" class="flex-1 py-2 px-4 rounded-full text-sm font-medium bg-green-600 text-white">列表模式</button>
+                        <button id="btn-flashcard" onclick="switchTermMode('flashcard')" class="flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700">背单词模式</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="terms-container" class="p-4">
+            </div>
+        </div>
+        
+        <div id="playback-page" class="page">
+            <div class="bg-white border-b sticky top-0 z-10">
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <button onclick="navigateTo('home')" class="text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <h1 class="text-lg font-bold text-gray-800">循环播放</h1>
+                        <div class="w-6"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4">
+                <div class="text-center py-8">
+                    <div class="relative w-48 h-48 mx-auto mb-6">
+                        <div id="disc" class="w-full h-full rounded-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+                            <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center">
+                                <div class="w-4 h-4 rounded-full bg-gray-800"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="wave-container" class="flex items-center justify-center space-x-1 mb-6 h-8">
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.1s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.2s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.3s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.4s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.5s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.4s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.3s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.2s;"></div>
+                        <div class="wave-bar w-1 bg-yellow-500 rounded-full" style="animation-delay: 0.1s;"></div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                        <h3 id="current-term-name" class="text-2xl font-bold text-gray-800 mb-2">准备开始</h3>
+                        <p id="current-term-def" class="text-gray-600">点击播放按钮开始磨耳朵</p>
+                        <p id="term-progress" class="text-gray-400 text-sm mt-3"></p>
+                    </div>
+                    
+                    <div class="flex items-center justify-center space-x-6 mb-6">
+                        <button onclick="prevTerm()" class="text-gray-600 hover:text-gray-800">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.334 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z"/>
+                            </svg>
+                        </button>
+                        <button id="play-btn" onclick="togglePlayback()" class="w-16 h-16 rounded-full gradient-card-3 text-white flex items-center justify-center shadow-lg">
+                            <svg id="play-icon" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <svg id="pause-icon" class="w-8 h-8 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </button>
+                        <button onclick="nextTerm()" class="text-gray-600 hover:text-gray-800">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-gray-600 text-sm">语速</span>
+                            <span id="speed-display" class="text-gray-800 font-medium">1.0x</span>
+                        </div>
+                        <input type="range" id="speed-slider" min="0.5" max="2" step="0.1" value="1" onchange="updateSpeed(this.value)" class="w-full">
+                        
+                        <div class="flex items-center justify-between mt-4 pt-4 border-t">
+                            <span class="text-gray-600 text-sm">循环模式</span>
+                            <div class="flex space-x-2">
+                                <button id="loop-all" onclick="setLoopMode('all')" class="px-3 py-1 rounded-full text-xs font-medium bg-yellow-500 text-white">全部循环</button>
+                                <button id="loop-one" onclick="setLoopMode('one')" class="px-3 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700">单曲循环</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t max-w-md mx-auto">
+            <div class="flex justify-around py-2">
+                <button onclick="navigateTo('home')" class="nav-item active flex flex-col items-center py-2 px-4" data-page="home">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    <span class="text-xs mt-1">首页</span>
+                </button>
+                <button onclick="navigateTo('practice')" class="nav-item flex flex-col items-center py-2 px-4 text-gray-400" data-page="practice">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                    <span class="text-xs mt-1">练习</span>
+                </button>
+                <button onclick="navigateTo('terms')" class="nav-item flex flex-col items-center py-2 px-4 text-gray-400" data-page="terms">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <span class="text-xs mt-1">术语</span>
+                </button>
+                <button onclick="navigateTo('playback')" class="nav-item flex flex-col items-center py-2 px-4 text-gray-400" data-page="playback">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 0112.728 0"/>
+                    </svg>
+                    <span class="text-xs mt-1">播放</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+    
+    <script>
+        const initialQuestions = [
+            {
+                id: 'q1',
+                type: 'single',
+                category: 'practice',
+                content: '以下哪项是会计核算的基本前提？',
+                options: ['货币计量', '历史成本', '权责发生制', '实质重于形式'],
+                answer: 0,
+                explanation: '会计核算的基本前提包括：会计主体、持续经营、会计分期和货币计量。',
+                difficulty: 1,
+                masteryLevel: 0
+            },
+            {
+                id: 'q2',
+                type: 'single',
+                category: 'practice',
+                content: '企业应当以什么为基础进行会计确认、计量和报告？',
+                options: ['收付实现制', '权责发生制', '现金制', '实收实付制'],
+                answer: 1,
+                explanation: '企业应当以权责发生制为基础进行会计确认、计量和报告。',
+                difficulty: 1,
+                masteryLevel: 0
+            },
+            {
+                id: 'q3',
+                type: 'multiple',
+                category: 'practice',
+                content: '下列各项中，属于会计信息质量要求的有哪些？',
+                options: ['可靠性', '相关性', '可理解性', '重要性'],
+                answer: [0, 1, 2, 3],
+                explanation: '会计信息质量要求包括：可靠性、相关性、可理解性、可比性、实质重于形式、重要性、谨慎性和及时性。',
+                difficulty: 2,
+                masteryLevel: 0
+            },
+            {
+                id: 'q4',
+                type: 'judgment',
+                category: 'practice',
+                content: '企业对可能发生的资产减值损失计提资产减值准备，体现了会计信息质量的谨慎性要求。',
+                options: ['正确', '错误'],
+                answer: 0,
+                explanation: '谨慎性要求企业对交易或者事项进行会计确认、计量和报告时应当保持应有的谨慎，不应高估资产或者收益、低估负债或者费用。',
+                difficulty: 1,
+                masteryLevel: 0
+            },
+            {
+                id: 'q5',
+                type: 'single',
+                category: 'practice',
+                content: '下列各项中，不属于资产特征的是？',
+                options: ['由企业拥有或者控制的', '预期会给企业带来经济利益', '由过去的交易或者事项形成的', '未来发生的交易或者事项形成的'],
+                answer: 3,
+                explanation: '资产是指企业过去的交易或者事项形成的、由企业拥有或者控制的、预期会给企业带来经济利益的资源。',
+                difficulty: 2,
+                masteryLevel: 0
+            },
+            {
+                id: 'q6',
+                type: 'multiple',
+                category: 'comprehensive',
+                content: '下列各项中，影响企业营业利润的有哪些？',
+                options: ['销售费用', '管理费用', '财务费用', '营业外收入'],
+                answer: [0, 1, 2],
+                explanation: '营业利润=营业收入-营业成本-税金及附加-销售费用-管理费用-研发费用-财务费用-资产减值损失+公允价值变动收益+投资收益+其他收益。营业外收入影响利润总额，不影响营业利润。',
+                difficulty: 3,
+                masteryLevel: 0
+            },
+            {
+                id: 'q7',
+                type: 'single',
+                category: 'comprehensive',
+                content: '企业采购材料一批，价款10000元，增值税1300元，款项已付，材料已验收入库。该业务应编制的会计分录是？',
+                options: ['借：原材料 10000 应交税费-应交增值税（进项税额）1300 贷：银行存款 11300', '借：原材料 11300 贷：银行存款 11300', '借：在途物资 10000 应交税费-应交增值税（进项税额）1300 贷：银行存款 11300', '借：在途物资 11300 贷：银行存款 11300'],
+                answer: 0,
+                explanation: '材料已验收入库，应计入"原材料"科目，增值税进项税额可以抵扣。',
+                difficulty: 2,
+                masteryLevel: 0
+            },
+            {
+                id: 'q8',
+                type: 'judgment',
+                category: 'comprehensive',
+                content: '企业计提固定资产折旧时，当月增加的固定资产当月不提折旧，当月减少的固定资产当月照提折旧。',
+                options: ['正确', '错误'],
+                answer: 1,
+                explanation: '企业应当按月计提固定资产折旧，当月增加的固定资产，当月不提折旧，下月起计提折旧；当月减少的固定资产，当月仍提折旧，下月起不提折旧。',
+                difficulty: 2,
+                masteryLevel: 0
+            }
+        ];
+
+        const initialTerms = [
+            {
+                id: 't1',
+                name: '会计主体',
+                definition: '是指会计工作服务的特定对象，是企业会计确认、计量和报告的空间范围。',
+                category: '基础概念',
+                masteryLevel: 0
+            },
+            {
+                id: 't2',
+                name: '持续经营',
+                definition: '是指在可以预见的将来，企业将会按当前的规模和状态继续经营下去，不会停业，也不会大规模削减业务。',
+                category: '基础概念',
+                masteryLevel: 0
+            },
+            {
+                id: 't3',
+                name: '会计分期',
+                definition: '是指将一个企业持续经营的生产经营活动划分为一个个连续的、长短相同的期间。',
+                category: '基础概念',
+                masteryLevel: 0
+            },
+            {
+                id: 't4',
+                name: '货币计量',
+                definition: '是指会计主体在会计确认、计量和报告时以货币计量，反映会计主体的生产经营活动。',
+                category: '基础概念',
+                masteryLevel: 0
+            },
+            {
+                id: 't5',
+                name: '权责发生制',
+                definition: '是指以取得收取款项的权利或支付款项的义务为标志来确定本期收入和费用的会计核算基础。',
+                category: '核算基础',
+                masteryLevel: 0
+            },
+            {
+                id: 't6',
+                name: '资产',
+                definition: '是指企业过去的交易或者事项形成的、由企业拥有或者控制的、预期会给企业带来经济利益的资源。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't7',
+                name: '负债',
+                definition: '是指企业过去的交易或者事项形成的，预期会导致经济利益流出企业的现时义务。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't8',
+                name: '所有者权益',
+                definition: '是指企业资产扣除负债后，由所有者享有的剩余权益。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't9',
+                name: '收入',
+                definition: '是指企业在日常活动中形成的、会导致所有者权益增加的、与所有者投入资本无关的经济利益的总流入。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't10',
+                name: '费用',
+                definition: '是指企业在日常活动中发生的、会导致所有者权益减少的、与向所有者分配利润无关的经济利益的总流出。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't11',
+                name: '利润',
+                definition: '是指企业在一定会计期间的经营成果。利润包括收入减去费用后的净额、直接计入当期利润的利得和损失等。',
+                category: '会计要素',
+                masteryLevel: 0
+            },
+            {
+                id: 't12',
+                name: '可靠性',
+                definition: '要求企业应当以实际发生的交易或者事项为依据进行会计确认、计量和报告，如实反映符合确认和计量要求的各项会计要素及其他相关信息，保证会计信息真实可靠、内容完整。',
+                category: '质量要求',
+                masteryLevel: 0
+            },
+            {
+                id: 't13',
+                name: '相关性',
+                definition: '要求企业提供的会计信息应当与财务会计报告使用者的经济决策需要相关，有助于财务会计报告使用者对企业过去和现在的情况作出评价，对未来的情况作出预测。',
+                category: '质量要求',
+                masteryLevel: 0
+            },
+            {
+                id: 't14',
+                name: '可理解性',
+                definition: '要求企业提供的会计信息应当清晰明了，便于投资者等财务会计报告使用者理解和使用。',
+                category: '质量要求',
+                masteryLevel: 0
+            },
+            {
+                id: 't15',
+                name: '可比性',
+                definition: '要求企业提供的会计信息应当相互可比，包括同一企业不同时期可比、不同企业相同会计期间可比。',
+                category: '质量要求',
+                masteryLevel: 0
+            }
+        ];
+
+        let state = {
+            questions: [],
+            terms: [],
+            userProgress: {
+                totalPracticed: 0,
+                correctCount: 0,
+                accuracy: 0,
+                lastPracticeDate: null,
+                dailyStreak: 0,
+                todayPracticed: 0
+            },
+            currentCategory: 'practice',
+            currentTermMode: 'list',
+            currentQuestionIndex: 0,
+            currentTermIndex: 0,
+            selectedAnswers: [],
+            isAnswered: false,
+            isPlaying: false,
+            playbackRate: 1,
+            loopMode: 'all',
+            flashcardFlipped: false
+        };
+
+        function init() {
+            loadFromStorage();
+            updateHomeStats();
+            if (document.getElementById('question-container')) {
+                initPractice();
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                const savedQuestions = localStorage.getItem('mtc_questions');
+                const savedTerms = localStorage.getItem('mtc_terms');
+                const savedProgress = localStorage.getItem('mtc_progress');
+                
+                if (savedQuestions) {
+                    state.questions = JSON.parse(savedQuestions);
+                } else {
+                    state.questions = [...initialQuestions];
+                    saveQuestions();
+                }
+                
+                if (savedTerms) {
+                    state.terms = JSON.parse(savedTerms);
+                } else {
+                    state.terms = [...initialTerms];
+                    saveTerms();
+                }
+                
+                if (savedProgress) {
+                    state.userProgress = JSON.parse(savedProgress);
+                    checkDailyStreak();
+                } else {
+                    checkDailyStreak();
+                    saveProgress();
+                }
+            } catch (e) {
+                state.questions = [...initialQuestions];
+                state.terms = [...initialTerms];
+            }
+        }
+
+        function saveQuestions() {
+            try {
+                localStorage.setItem('mtc_questions', JSON.stringify(state.questions));
+            } catch (e) {}
+        }
+
+        function saveTerms() {
+            try {
+                localStorage.setItem('mtc_terms', JSON.stringify(state.terms));
+            } catch (e) {}
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('mtc_progress', JSON.stringify(state.userProgress));
+            } catch (e) {}
+        }
+
+        function checkDailyStreak() {
+            const today = new Date().toDateString();
+            const lastDate = state.userProgress.lastPracticeDate;
+            
+            if (lastDate) {
+                const last = new Date(lastDate);
+                const diffDays = Math.floor((new Date(today) - last) / (1000 * 60 * 60 * 24));
+                
+                if (diffDays > 1) {
+                    state.userProgress.dailyStreak = 0;
+                }
+            }
+            
+            if (lastDate !== today) {
+                state.userProgress.todayPracticed = 0;
+            }
+        }
+
+        function updateHomeStats() {
+            const accuracy = state.userProgress.totalPracticed > 0 
+                ? Math.round((state.userProgress.correctCount / state.userProgress.totalPracticed) * 100) 
+                : 0;
+            
+            const accuracyText = document.getElementById('accuracy-text');
+            const todayCount = document.getElementById('today-count');
+            const streakCount = document.getElementById('streak-count');
+            const accuracyRing = document.getElementById('accuracy-ring');
+            
+            if (accuracyText) accuracyText.textContent = accuracy + '%';
+            if (todayCount) todayCount.textContent = state.userProgress.todayPracticed;
+            if (streakCount) streakCount.textContent = state.userProgress.dailyStreak;
+            
+            if (accuracyRing) {
+                const offset = 213.6 - (213.6 * accuracy / 100);
+                accuracyRing.style.strokeDashoffset = offset;
+            }
+        }
+
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => {
+                n.classList.remove('active');
+                n.classList.add('text-gray-400');
+            });
+            
+            const targetPage = document.getElementById(page + '-page');
+            if (targetPage) targetPage.classList.add('active');
+            
+            const navItem = document.querySelector(`.nav-item[data-page="${page}"]`);
+            if (navItem) {
+                navItem.classList.add('active');
+                navItem.classList.remove('text-gray-400');
+            }
+            
+            if (page === 'practice') {
+                initPractice();
+            } else if (page === 'terms') {
+                initTerms();
+            }
+        }
+
+        function switchCategory(category) {
+            state.currentCategory = category;
+            state.currentQuestionIndex = 0;
+            state.selectedAnswers = [];
+            state.isAnswered = false;
+            
+            const btnPractice = document.getElementById('btn-practice');
+            const btnComprehensive = document.getElementById('btn-comprehensive');
+            
+            if (btnPractice) {
+                btnPractice.className = category === 'practice' 
+                    ? 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-blue-600 text-white'
+                    : 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700';
+            }
+            if (btnComprehensive) {
+                btnComprehensive.className = category === 'comprehensive'
+                    ? 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-blue-600 text-white'
+                    : 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700';
+            }
+            
+            initPractice();
+        }
+
+        function initPractice() {
+            const filteredQuestions = state.questions.filter(q => q.category === state.currentCategory);
+            
+            const sortedQuestions = [...filteredQuestions].sort((a, b) => a.masteryLevel - b.masteryLevel);
+            
+            if (sortedQuestions.length > 0) {
+                state.currentQuestionIndex = 0;
+                state.questions = sortedQuestions;
+                renderQuestion();
+            } else {
+                const container = document.getElementById('question-container');
+                if (container) {
+                    container.innerHTML = `
+                        <div class="text-center py-12">
+                            <p class="text-gray-500">暂无题目</p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function renderQuestion() {
+            const question = state.questions[state.currentQuestionIndex];
+            state.selectedAnswers = [];
+            state.isAnswered = false;
+            
+            let typeLabel = '';
+            switch(question.type) {
+                case 'single': typeLabel = '单选题'; break;
+                case 'multiple': typeLabel = '多选题'; break;
+                case 'judgment': typeLabel = '判断题'; break;
+            }
+            
+            let optionsHtml = question.options.map((option, index) => `
+                <button onclick="selectAnswer(${index})" 
+                    class="option-btn w-full text-left p-4 mb-3 border-2 border-gray-200 rounded-xl bg-white hover:border-blue-300 transition-all"
+                    data-index="${index}">
+                    <span class="font-medium mr-2">${String.fromCharCode(65 + index)}. </span>
+                    ${option}
+                </button>
+            `).join('');
+            
+            const container = document.getElementById('question-container');
+            if (container) {
+                container.innerHTML = `
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">${typeLabel}</span>
+                            <span class="text-gray-500 text-sm">${state.currentQuestionIndex + 1} / ${state.questions.length}</span>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-md p-5 mb-4">
+                            <p class="text-gray-800 text-lg leading-relaxed">${question.content}</p>
+                        </div>
+                        <div class="space-y-2">
+                            ${optionsHtml}
+                        </div>
+                        <button id="submit-btn" onclick="submitAnswer()" 
+                            class="w-full mt-6 py-4 bg-blue-600 text-white rounded-xl font-medium disabled:bg-gray-300 disabled:cursor-not-allowed"
+                            disabled>
+                            提交答案
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function selectAnswer(index) {
+            if (state.isAnswered) return;
+            
+            const question = state.questions[state.currentQuestionIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            if (question.type === 'multiple') {
+                const idx = state.selectedAnswers.indexOf(index);
+                if (idx > -1) {
+                    state.selectedAnswers.splice(idx, 1);
+                    if (buttons[index]) buttons[index].classList.remove('selected');
+                } else {
+                    state.selectedAnswers.push(index);
+                    if (buttons[index]) buttons[index].classList.add('selected');
+                }
+            } else {
+                state.selectedAnswers = [index];
+                buttons.forEach((btn, i) => {
+                    btn.classList.remove('selected');
+                    if (i === index) btn.classList.add('selected');
+                });
+            }
+            
+            const submitBtn = document.getElementById('submit-btn');
+            if (submitBtn) submitBtn.disabled = state.selectedAnswers.length === 0;
+        }
+
+        function submitAnswer() {
+            if (state.isAnswered || state.selectedAnswers.length === 0) return;
+            
+            state.isAnswered = true;
+            const question = state.questions[state.currentQuestionIndex];
+            
+            const isCorrect = checkAnswer(question);
+            
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, index) => {
+                btn.onclick = null;
+                if (Array.isArray(question.answer)) {
+                    if (question.answer.includes(index)) {
+                        btn.classList.add('correct');
+                        btn.classList.remove('selected');
+                    } else if (state.selectedAnswers.includes(index)) {
+                        btn.classList.add('wrong');
+                        btn.classList.remove('selected');
+                    }
+                } else {
+                    if (index === question.answer) {
+                        btn.classList.add('correct');
+                    } else if (state.selectedAnswers.includes(index)) {
+                        btn.classList.add('wrong');
+                    }
+                }
+            });
+            
+            updateProgress(isCorrect);
+            
+            const container = document.getElementById('question-container');
+            if (container) {
+                container.innerHTML += `
+                    <div class="bg-${isCorrect ? 'green' : 'red'}-50 rounded-2xl p-5 mt-4">
+                        <h3 class="font-bold text-${isCorrect ? 'green' : 'red'}-700 mb-2">
+                            ${isCorrect ? '回答正确！' : '回答错误'}
+                        </h3>
+                        <p class="text-gray-700">${question.explanation}</p>
+                    </div>
+                    <button onclick="nextQuestion()" 
+                        class="w-full mt-4 py-4 bg-blue-600 text-white rounded-xl font-medium">
+                        ${state.currentQuestionIndex < state.questions.length - 1 ? '下一题' : '完成练习'}
+                    </button>
+                `;
+            }
+        }
+
+        function checkAnswer(question) {
+            if (Array.isArray(question.answer)) {
+                if (state.selectedAnswers.length !== question.answer.length) return false;
+                return question.answer.every(a => state.selectedAnswers.includes(a));
+            }
+            return state.selectedAnswers[0] === question.answer;
+        }
+
+        function updateProgress(isCorrect) {
+            const today = new Date().toDateString();
+            const question = state.questions[state.currentQuestionIndex];
+            
+            state.userProgress.totalPracticed++;
+            state.userProgress.lastPracticeDate = today;
+            
+            if (state.userProgress.lastPracticeDate !== today) {
+                state.userProgress.dailyStreak++;
+            }
+            
+            if (isCorrect) {
+                state.userProgress.correctCount++;
+                question.masteryLevel = Math.min(question.masteryLevel + 1, 5);
+            } else {
+                question.masteryLevel = Math.max(question.masteryLevel - 1, 0);
+            }
+            
+            state.userProgress.todayPracticed++;
+            state.userProgress.accuracy = state.userProgress.correctCount / state.userProgress.totalPracticed;
+            
+            saveQuestions();
+            saveProgress();
+            updateHomeStats();
+        }
+
+        function nextQuestion() {
+            if (state.currentQuestionIndex < state.questions.length - 1) {
+                state.currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                navigateTo('home');
+            }
+        }
+
+        function initTerms() {
+            renderTerms();
+        }
+
+        function switchTermMode(mode) {
+            state.currentTermMode = mode;
+            state.currentTermIndex = 0;
+            state.flashcardFlipped = false;
+            
+            const btnList = document.getElementById('btn-list');
+            const btnFlashcard = document.getElementById('btn-flashcard');
+            
+            if (btnList) {
+                btnList.className = mode === 'list'
+                    ? 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-green-600 text-white'
+                    : 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700';
+            }
+            if (btnFlashcard) {
+                btnFlashcard.className = mode === 'flashcard'
+                    ? 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-green-600 text-white'
+                    : 'flex-1 py-2 px-4 rounded-full text-sm font-medium bg-gray-200 text-gray-700';
+            }
+            
+            renderTerms();
+        }
+
+        function renderTerms() {
+            const container = document.getElementById('terms-container');
+            if (!container) return;
+            
+            if (state.currentTermMode === 'list') {
+                const termsHtml = state.terms.map((term, index) => `
+                    <div class="bg-white rounded-xl shadow-md p-4 mb-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-gray-800">${term.name}</h3>
+                                <p class="text-gray-600 text-sm mt-1">${term.definition}</p>
+                                <span class="inline-block mt-2 px-
